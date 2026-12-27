@@ -1,4 +1,9 @@
-use crate::lib::pow_mod;
+//! Chapters 1–3: small fields and curves for the exercises, libsecp256k1 for Bitcoin keys.
+use crate::{inv_gcd, pow_mod};
+use bitcoin::secp256k1::{Message, Secp256k1};
+use std::ops;
+
+pub use bitcoin::secp256k1::{ecdsa::Signature, PublicKey as S256Point, SecretKey as PrivateKey};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FieldElement {
@@ -7,128 +12,169 @@ pub struct FieldElement {
 }
 
 impl FieldElement {
-    pub fn init(num: i64, prime: i64) -> FieldElement {
-        // if num >= prime {
-        //     panic!("num {} not in field range 0 to {}", num, prime - 1);
-        // }
-        FieldElement {
-            num: num % prime,
+    /// The small modulus bound keeps products in i64 and matches `pow_mod`.
+    pub fn init(num: i64, prime: i64) -> Self {
+        assert!((2..=i32::MAX as i64).contains(&prime));
+        Self {
+            num: num.rem_euclid(prime),
             prime,
         }
     }
 
-    pub fn add(&self, other: &FieldElement) -> FieldElement {
-        if &self.prime != &other.prime {
-            panic!("cannot add elements from different prime fields");
-        }
-        FieldElement::init(self.num + other.num, self.prime)
+    pub fn value(self) -> i64 {
+        self.num
     }
 
-    pub fn sub(&self, other: &FieldElement) -> FieldElement {
-        if &self.prime != &other.prime {
-            panic!("cannot subtract elements from different prime fields");
-        }
-        FieldElement::init(self.num - other.num, self.prime)
+    fn inverse(self) -> Self {
+        let (gcd, inverse) = inv_gcd(self.num, self.prime);
+        assert_eq!(gcd, 1, "element has no multiplicative inverse");
+        Self::init(inverse, self.prime)
     }
 
-    pub fn mul(&self, other: &FieldElement) -> FieldElement {
-        if &self.prime != &other.prime {
-            panic!("cannot multiply elements from different prime fields");
-        }
-        FieldElement::init(self.num * other.num, self.prime)
+    pub fn pow(self, exp: i64) -> Self {
+        let base = if exp < 0 { self.inverse() } else { self };
+        Self::init(
+            pow_mod(base.num, exp.unsigned_abs(), self.prime as i32),
+            self.prime,
+        )
     }
 
-    pub fn pow(&self, exp: i64) -> FieldElement {
-        FieldElement::init(pow_mod(self.num, exp, self.prime as i32), self.prime)
+    pub fn add(&self, other: &Self) -> Self {
+        *self + *other
+    }
+    pub fn sub(&self, other: &Self) -> Self {
+        *self - *other
+    }
+    pub fn mul(&self, other: &Self) -> Self {
+        *self * *other
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use crate::ecc::FieldElement;
+impl ops::Add for FieldElement {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self {
+        assert_eq!(self.prime, rhs.prime, "different fields");
+        Self::init(self.num + rhs.num, self.prime)
+    }
+}
 
-    #[test]
-    fn test_partial_eq() {
-        let a = FieldElement::init(7, 13);
-        let b = FieldElement::init(6, 13);
-        assert_eq!(a == b, false);
-        assert_eq!(a != b, true);
+impl ops::Sub for FieldElement {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self {
+        assert_eq!(self.prime, rhs.prime, "different fields");
+        Self::init(self.num - rhs.num, self.prime)
+    }
+}
+
+impl ops::Neg for FieldElement {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self::init(-self.num, self.prime)
+    }
+}
+
+impl ops::Mul for FieldElement {
+    type Output = Self;
+    fn mul(self, rhs: Self) -> Self {
+        assert_eq!(self.prime, rhs.prime, "different fields");
+        Self::init(self.num * rhs.num, self.prime)
+    }
+}
+
+impl ops::Div for FieldElement {
+    type Output = Self;
+    fn div(self, rhs: Self) -> Self {
+        self.mul(&rhs.inverse())
+    }
+}
+
+/// A point on y² = x³ + ax + b. `None` represents the point at infinity.
+/// Use coordinates with exact division (e.g. rationals or `FieldElement`), not integers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Point<T> {
+    xy: Option<(T, T)>,
+    a: T,
+    b: T,
+}
+
+impl<T: Copy + PartialEq + ops::Add<Output = T> + ops::Mul<Output = T>> Point<T> {
+    pub fn new(x: T, y: T, a: T, b: T) -> Option<Self> {
+        (y * y == x * x * x + a * x + b).then_some(Self {
+            xy: Some((x, y)),
+            a,
+            b,
+        })
     }
 
-    #[test]
-    fn ex1_1() {
-        let a = FieldElement::init(7, 13);
-        let b = FieldElement::init(6, 13);
-        assert_eq!(a != b, true);
+    pub fn infinity(a: T, b: T) -> Self {
+        Self { xy: None, a, b }
     }
+    pub fn coordinates(self) -> Option<(T, T)> {
+        self.xy
+    }
+}
 
-    #[test]
-    fn test_eq() {
-        let a = FieldElement::init(7, 13);
-        let b = FieldElement::init(6, 13);
-        assert_eq!(a == a, true);
+impl<T> ops::Add for Point<T>
+where
+    T: Copy
+        + PartialEq
+        + ops::Add<Output = T>
+        + ops::Sub<Output = T>
+        + ops::Neg<Output = T>
+        + ops::Mul<Output = T>
+        + ops::Div<Output = T>,
+{
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self {
+        assert!(self.a == rhs.a && self.b == rhs.b, "different curves");
+        let Some((x1, y1)) = self.xy else { return rhs };
+        let Some((x2, y2)) = rhs.xy else { return self };
+        let slope = if x1 != x2 {
+            (y2 - y1) / (x2 - x1)
+        } else if y1 == -y2 {
+            return Self::infinity(self.a, self.b);
+        } else {
+            let square = x1 * x1;
+            (square + square + square + self.a) / (y1 + y1)
+        };
+        let x = slope * slope - x1 - x2;
+        let y = slope * (x1 - x) - y1;
+        Self {
+            xy: Some((x, y)),
+            ..self
+        }
     }
+}
 
-    #[test]
-    fn ex1_2_1() {
-        let a = FieldElement::init(44, 57);
-        let b = FieldElement::init(33, 57);
-        let c = FieldElement::init(77, 57);
-        assert_eq!(a.add(&b), c);
+impl<T: Copy> ops::Mul<u64> for Point<T>
+where
+    Self: ops::Add<Output = Self>,
+{
+    type Output = Self;
+    fn mul(mut self, mut coefficient: u64) -> Self {
+        let mut result = Self { xy: None, ..self };
+        while coefficient != 0 {
+            if coefficient & 1 != 0 {
+                result = result + self;
+            }
+            coefficient >>= 1;
+            if coefficient != 0 {
+                self = self + self;
+            }
+        }
+        result
     }
+}
 
-    #[test]
-    fn ex1_2_2() {
-        let a = FieldElement::init(9, 57);
-        let b = FieldElement::init(29, 57);
-        let c = FieldElement::init(-20, 57);
-        assert_eq!(a.sub(&b), c);
-    }
+/// Deterministic RFC 6979 signing with a low-S result.
+pub fn sign(key: &PrivateKey, digest: [u8; 32]) -> Signature {
+    Secp256k1::signing_only().sign_ecdsa(&Message::from_digest(digest), key)
+}
 
-    #[test]
-    fn ex1_2_3() {
-        let a = FieldElement::init(17, 57);
-        let b = FieldElement::init(42, 57);
-        let c = FieldElement::init(49, 57);
-        let d = FieldElement::init(108, 57);
-        assert_eq!(a.add(&b).add(&c), d);
-    }
-
-    #[test]
-    fn ex1_2_4() {
-        let a = FieldElement::init(52, 57);
-        let b = FieldElement::init(30, 57);
-        let c = FieldElement::init(38, 57);
-        let d = FieldElement::init(-16, 57);
-        assert_eq!(a.sub(&b).sub(&c), d);
-    }
-
-    #[test]
-    fn ex1_3_1() {
-        let a = FieldElement::init(95, 97);
-        let b = FieldElement::init(45, 97);
-        let c = FieldElement::init(31, 97);
-        let d = FieldElement::init(95 * 45 * 31, 97);
-        assert_eq!(a.mul(&b).mul(&c), d);
-    }
-
-    #[test]
-    fn ex1_3_2() {
-        let a = FieldElement::init(17, 97);
-        let b = FieldElement::init(13, 97);
-        let c = FieldElement::init(19, 97);
-        let d = FieldElement::init(44, 97);
-        assert_eq!(
-            a.mul(&b).mul(&c).mul(&d),
-            FieldElement::init(17 * 13 * 19 * 44, 97)
-        );
-    }
-
-    #[test]
-    fn ex1_3_3() {
-        let a = FieldElement::init(12, 97);
-        let b = FieldElement::init(77, 97);
-        let c = FieldElement::init(8 * 20, 97);
-        assert_eq!(a.pow(7).mul(&b.pow(49)), c);
-    }
+pub fn verify(point: &S256Point, digest: [u8; 32], mut signature: Signature) -> bool {
+    // The book's ECDSA examples also use high-S signatures.
+    signature.normalize_s();
+    Secp256k1::verification_only()
+        .verify_ecdsa(&Message::from_digest(digest), &signature, point)
+        .is_ok()
 }

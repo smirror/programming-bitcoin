@@ -2,7 +2,12 @@
 name = "programming-bitcoin"
 version = "0.1.0"
 edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+rust-version = "1.85"
 
 [dependencies]
+bitcoin = "0.32.7"
+serde_json = "1"
+ureq = "3"
+
+[dev-dependencies]
+num-rational = { version = "0.4", default-features = false }

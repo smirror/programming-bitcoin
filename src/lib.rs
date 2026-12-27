@@ -3,6 +3,11 @@
 #![allow(dead_code)]
 use std::mem::swap;
 
+pub mod ecc;
+pub mod helper;
+pub mod script;
+pub mod tx;
+
 /// # Arguments
 /// * `m` `1 <= m`
 ///
@@ -28,6 +33,7 @@ pub(crate) struct Barrett {
 impl Barrett {
     /// # Arguments
     /// * `m` `1 <= m`
+    ///
     /// (Note: `m <= 2^31` should also hold, which is undocumented in the original library.
     /// See the [pull reqeust commment](https://github.com/rust-lang-ja/ac-library-rs/pull/3#discussion_r484661007)
     /// for more details.)
@@ -92,7 +98,7 @@ pub(crate) fn mul_mod(a: u32, b: u32, m: u32, im: u64) -> u32 {
 /// `(x ** n) % m`
 /* const */
 #[allow(clippy::many_single_char_names)]
-pub(crate) fn pow_mod(x: i64, mut n: i64, m: i32) -> i64 {
+pub(crate) fn pow_mod(x: i64, mut n: u64, m: i32) -> i64 {
     if m == 1 {
         return 0;
     }
@@ -130,7 +136,7 @@ pub(crate) fn is_prime(n: i32) -> bool {
     }
     for &a in &[2, 7, 61] {
         let mut t = d;
-        let mut y = pow_mod(a, t, n as i32);
+        let mut y = pow_mod(a, t as u64, n as i32);
         while t != n - 1 && y != 1 && y != n - 1 {
             y = y * y % n;
             t <<= 1;
@@ -209,7 +215,7 @@ pub(crate) fn primitive_root(m: i32) -> i32 {
     while x % 2 == 0 {
         x /= 2;
     }
-    for i in (3..std::i32::MAX).step_by(2) {
+    for i in (3..i32::MAX).step_by(2) {
         if i as i64 * i as i64 > x as i64 {
             break;
         }
@@ -227,7 +233,7 @@ pub(crate) fn primitive_root(m: i32) -> i32 {
     }
     let mut g = 2;
     loop {
-        if (0..cnt).all(|i| pow_mod(g, ((m - 1) / divs[i]) as i64, m) != 1) {
+        if (0..cnt).all(|i| pow_mod(g, ((m - 1) / divs[i]) as u64, m) != 1) {
             break g as i32;
         }
         g += 1;
