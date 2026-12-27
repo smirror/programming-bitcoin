@@ -2,7 +2,7 @@ use bitcoin::hex::{DisplayHex, FromHex};
 use programming_bitcoin::tx::{Tx, TxFetcher, parse, serialize};
 use std::collections::BTreeMap;
 
-const CACHE: &[u8] = include_bytes!("../tx.cache");
+const CACHE: &[u8] = include_bytes!("fixtures/transactions.json");
 const SINGLE: &str = "452c629d67e41baec3ac6f04fe744b4b9617f8f859c63b3002f8684e7a4fee03";
 
 fn single_input(fetcher: &mut TxFetcher) -> Tx {

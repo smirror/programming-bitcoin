@@ -1,11 +1,12 @@
 import unittest
 from io import BytesIO
+from pathlib import Path
 
 from tx import Tx, TxFetcher
 
 
 class TxTestCase(unittest.TestCase):
-    cache_file = "./tx.cache"
+    cache_file = Path(__file__).resolve().parents[2] / "tests/fixtures/transactions.json"
 
     @classmethod
     def setUpClass(cls):

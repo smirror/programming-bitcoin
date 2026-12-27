@@ -108,7 +108,8 @@ fn p2pkh_from_chapter5() {
 
     let raw = Vec::from_hex(include_str!("fixtures/multi-input.hex").trim()).unwrap();
     let tx = parse(&raw).unwrap();
-    let mut cache = TxFetcher::load_cache(&include_bytes!("../tx.cache")[..]).unwrap();
+    let mut cache =
+        TxFetcher::load_cache(&include_bytes!("fixtures/transactions.json")[..]).unwrap();
     let hashes = SighashCache::new(&tx);
     for (i, input) in tx.input.iter().enumerate() {
         let prev = cache.previous_output(input.previous_output).unwrap();

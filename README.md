@@ -11,7 +11,7 @@ Rust and Python implementations of the exercises in Chapters 1–6 of *Programmi
 - Chapter 5: Parse transactions and calculate fees from previous outputs.
 - Chapter 6: Evaluate Bitcoin Script, including arithmetic and signature checks.
 
-The exercises use sample transactions from [tx.cache](tx.cache). You do not need a Bitcoin node, a wallet, or funds. The Script evaluator is for learning, not for validating transactions on the Bitcoin network.
+The Rust and Python tests share [sample transactions](tests/fixtures/transactions.json). You do not need a Bitcoin node, a wallet, or funds. The Script evaluator is for learning, not for validating transactions on the Bitcoin network.
 
 ## Requirements
 
