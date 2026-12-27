@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "programming-bitcoin"
-version = "0.1.0"
+version = "0.6.2"
 dependencies = [
  "bitcoin",
  "num-rational",
