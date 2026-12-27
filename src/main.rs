@@ -1,5 +1,4 @@
-mod ecc;
-mod lib;
+use programming_bitcoin::ecc;
 
 fn main() {
     let a = ecc::FieldElement::init(7, 13);
@@ -8,7 +7,7 @@ fn main() {
     let d = ecc::FieldElement::init(-1, 13);
     println!("{:?}, {:?}", a, b);
     println!("{}", a == b);
-    println!("{}", a == a);
-    println!("{}", a.add(&b) == c);
-    println!("{}", b.sub(&a) == d);
+    println!("{}", a == ecc::FieldElement::init(7, 13));
+    println!("{}", a + b == c);
+    println!("{}", b - a == d);
 }
