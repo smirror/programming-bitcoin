@@ -1,6 +1,6 @@
 //! Chapter 5: transactions, previous outputs and fees (in satoshis).
-use bitcoin::consensus::encode::{self, deserialize_hex, serialize_hex};
 use bitcoin::NetworkKind;
+use bitcoin::consensus::encode::{self, deserialize_hex, serialize_hex};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 

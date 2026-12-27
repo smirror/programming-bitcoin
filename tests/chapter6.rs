@@ -1,9 +1,9 @@
 use bitcoin::hex::FromHex;
 use bitcoin::opcodes::all::*;
 use bitcoin::script::{Builder, PushBytesBuf};
-use bitcoin::{absolute, Sequence};
+use bitcoin::{Sequence, absolute};
 use programming_bitcoin::script::{
-    evaluate, evaluate_with_context, parse, serialize, LockContext, ScriptBuf,
+    LockContext, ScriptBuf, evaluate, evaluate_with_context, parse, serialize,
 };
 
 fn script(hex: &str) -> ScriptBuf {
@@ -103,8 +103,8 @@ fn op_checksig() {
 
 #[test]
 fn p2pkh_from_chapter5() {
-    use bitcoin::{hashes::Hash, sighash::SighashCache, EcdsaSighashType};
-    use programming_bitcoin::tx::{parse, TxFetcher};
+    use bitcoin::{EcdsaSighashType, hashes::Hash, sighash::SighashCache};
+    use programming_bitcoin::tx::{TxFetcher, parse};
 
     let raw = Vec::from_hex(include_str!("fixtures/multi-input.hex").trim()).unwrap();
     let tx = parse(&raw).unwrap();

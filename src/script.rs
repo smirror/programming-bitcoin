@@ -1,12 +1,12 @@
 //! Chapter 6's educational Script evaluator, not a consensus validator.
 //! It deliberately supports the book's OP_MUL and accepts a precomputed signature hash.
-use crate::ecc::{verify, S256Point, Signature};
+use crate::ecc::{S256Point, Signature, verify};
 use crate::helper::{hash160, hash256};
 use bitcoin::consensus::encode;
-use bitcoin::hashes::{ripemd160, sha1, sha256, Hash};
+use bitcoin::hashes::{Hash, ripemd160, sha1, sha256};
 use bitcoin::opcodes::all::*;
-use bitcoin::script::{read_scriptbool, read_scriptint_non_minimal, write_scriptint, Instruction};
-use bitcoin::{absolute, relative, Opcode, Sequence};
+use bitcoin::script::{Instruction, read_scriptbool, read_scriptint_non_minimal, write_scriptint};
+use bitcoin::{Opcode, Sequence, absolute, relative};
 
 pub use bitcoin::{Script, ScriptBuf};
 

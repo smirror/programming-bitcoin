@@ -1,7 +1,7 @@
 //! Chapter 4: Bitcoin encodings. Fixed-width integers use Rust's `to_le_bytes` / `from_le_bytes`.
 use crate::ecc::S256Point;
 use bitcoin::consensus::{encode, serialize};
-use bitcoin::hashes::{hash160, sha256d, Hash};
+use bitcoin::hashes::{Hash, hash160, sha256d};
 use bitcoin::{Address, NetworkKind, PublicKey, VarInt};
 
 pub use bitcoin::base58::{encode as encode_base58, encode_check as encode_base58_checksum};

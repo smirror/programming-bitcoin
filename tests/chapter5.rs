@@ -1,5 +1,5 @@
 use bitcoin::hex::{DisplayHex, FromHex};
-use programming_bitcoin::tx::{parse, serialize, Tx, TxFetcher};
+use programming_bitcoin::tx::{Tx, TxFetcher, parse, serialize};
 use std::collections::BTreeMap;
 
 const CACHE: &[u8] = include_bytes!("../tx.cache");
@@ -100,9 +100,11 @@ fn invalid_transactions_and_missing_outputs() {
     tx.output[0].value = bitcoin::Amount::MAX_MONEY;
     assert!(fetcher.fee(&tx).is_err());
     tx.input[0].previous_output.vout = u32::MAX;
-    assert!(fetcher
-        .previous_output(tx.input[0].previous_output)
-        .is_err());
+    assert!(
+        fetcher
+            .previous_output(tx.input[0].previous_output)
+            .is_err()
+    );
     let bad_id = std::str::from_utf8(CACHE)
         .unwrap()
         .replace(SINGLE, &"0".repeat(64));

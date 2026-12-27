@@ -1,7 +1,7 @@
 use bitcoin::hex::FromHex;
 use bitcoin::secp256k1::Secp256k1;
 use programming_bitcoin::ecc::{
-    sign, verify, FieldElement, Point, PrivateKey, S256Point, Signature,
+    FieldElement, Point, PrivateKey, S256Point, Signature, sign, verify,
 };
 use programming_bitcoin::helper::hash256;
 

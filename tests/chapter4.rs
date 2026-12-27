@@ -1,6 +1,6 @@
+use bitcoin::NetworkKind;
 use bitcoin::hex::FromHex;
 use bitcoin::secp256k1::Secp256k1;
-use bitcoin::NetworkKind;
 use programming_bitcoin::ecc::{PrivateKey, S256Point, Signature};
 use programming_bitcoin::helper::*;
 

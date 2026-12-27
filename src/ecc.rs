@@ -3,7 +3,7 @@ use crate::{inv_gcd, pow_mod};
 use bitcoin::secp256k1::{Message, Secp256k1};
 use std::ops;
 
-pub use bitcoin::secp256k1::{ecdsa::Signature, PublicKey as S256Point, SecretKey as PrivateKey};
+pub use bitcoin::secp256k1::{PublicKey as S256Point, SecretKey as PrivateKey, ecdsa::Signature};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FieldElement {
