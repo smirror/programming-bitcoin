@@ -73,3 +73,9 @@ src/test/rustdoc-gui/src/**.lock
 
 # optional files
 private.key
+
+# Pi: share project settings and model definitions only.
+**/.pi/*
+!**/.pi/settings.json
+!**/.pi/models.json
+**/.pi/*/
