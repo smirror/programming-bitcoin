@@ -4,57 +4,48 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      - "src/python/**/*.py"
+      - "**/*.py"
+      - "requirements.txt"
       - ".github/workflows/python.yml"
   pull_request:
     branches: [ "main" ]
     paths:
-      - "src/python/**/*.py"
+      - "**/*.py"
+      - "requirements.txt"
       - ".github/workflows/python.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
 
   check:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         python-version: ["3.12"]
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install black flake8
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-      - name: execute black
-        id: execute-black
-        run: black .
-
-      - name: check for modified files
-        id: git-check
-        run: echo ::set-output name=modified::$(if git diff-index --quiet HEAD --; then echo "false"; else echo "true"; fi)
-
-      - name: push changes
-        id: push-changes
-        if: steps.git-check.outputs.modified == 'true'
-        run: |
-          git config --global user.email "23025996+smirror@users.noreply.github.com"
-          git config --global user.name "smirror"
-          git config pull.rebase true
-          git remote set-url origin https://x-access-token:${{secrets.GITHUB_TOKEN}}@github.com/${{github.repository}}
-          git add .
-          git commit -am "Automated Python formatter changes"
-          git pull origin ${{github.event.pull_request.head.ref}}
-          git push origin HEAD:${{github.event.pull_request.head.ref}}
+          pip install black==26.12.0 flake8==7.5.0
+      - run: black --check .
 
       - name: Lint with flake8
         run: |
@@ -66,15 +57,18 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         python-version: ["3.11", "3.12"]
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
