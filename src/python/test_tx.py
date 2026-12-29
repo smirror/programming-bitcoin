@@ -6,7 +6,9 @@ from tx import Tx, TxFetcher
 
 
 class TxTestCase(unittest.TestCase):
-    cache_file = Path(__file__).resolve().parents[2] / "tests/fixtures/transactions.json"
+    cache_file = (
+        Path(__file__).resolve().parents[2] / "tests/fixtures/transactions.json"
+    )
 
     @classmethod
     def setUpClass(cls):
